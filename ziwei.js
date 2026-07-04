@@ -164,6 +164,9 @@
       palaceMap,
       gridOrder: GRID_ORDER,
       soulPalace,
+      geju: typeof global.ZiweiGeju !== 'undefined'
+        ? global.ZiweiGeju.infer({ palaces, soulPalace, palaceMap })
+        : null,
     };
   }
 

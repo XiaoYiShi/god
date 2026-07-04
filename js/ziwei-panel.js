@@ -207,6 +207,33 @@ const ZiweiPanel = (function () {
     $('timeText').textContent = `时辰：${result.time}（${result.timeRange}）`;
   }
 
+  const GEJU_LEVEL_CLASS = { 吉: 'ji', 中: 'zhong', 凶: 'xiong' };
+
+  function renderGeju(result) {
+    const el = $('gejuContent');
+    if (!el) return;
+
+    const geju = result.geju || (typeof ZiweiGeju !== 'undefined'
+      ? ZiweiGeju.infer(result)
+      : null);
+
+    if (!geju || !geju.patterns.length) {
+      el.innerHTML = '<p class="geju-empty">未识别到典型格局，可结合星曜亮度与大限流年进一步分析。</p>';
+      return;
+    }
+
+    el.innerHTML = geju.patterns.map((p) => `
+      <div class="geju-item ${GEJU_LEVEL_CLASS[p.level] || 'zhong'}">
+        <div class="geju-head">
+          <span class="geju-name">${p.name}</span>
+          <span class="geju-level">${p.level}</span>
+        </div>
+        <p class="geju-summary">${p.summary}</p>
+        <p class="geju-basis">${p.basis}</p>
+      </div>
+    `).join('');
+  }
+
   function render(result) {
     const prevBranch = selectedBranch;
     lastResult = result;
@@ -214,6 +241,7 @@ const ZiweiPanel = (function () {
     renderSummary(result);
     selectedBranch = prevBranch;
     renderBoard(result);
+    renderGeju(result);
     $('tabMale').classList.toggle('active', activeGender === '男');
     $('tabFemale').classList.toggle('active', activeGender === '女');
   }
