@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>八字排盘</title>
+  <link rel="stylesheet" href="css/app.css" />
+  <style>
+    html, body {
+      height: 100%;
+      background: transparent;
+      margin: 0;
+      padding: 0;
+      overflow: auto;
+    }
+    body { padding-bottom: 1rem; }
+    .result.card { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <div id="result" class="card result hidden">
+    <h2>计算结果</h2>
+    <p id="solarText"></p>
+
+    <h3>农历</h3>
+    <p id="lunarText"></p>
+
+    <h3>八字四柱</h3>
+    <div class="bazi-board" id="baziBoard"></div>
+
+    <div class="shensha-section">
+      <h3>神煞</h3>
+      <div class="shensha-board" id="shenshaBoard"></div>
+    </div>
+
+    <div class="shensha-jiedu-section">
+      <details class="jiedu-collapse">
+        <summary>神煞解读</summary>
+        <div class="shensha-jiedu-content" id="shenshaJieduContent"></div>
+      </details>
+    </div>
+
+    <h3>袁天罡称骨</h3>
+    <p id="chengGuWeight"></p>
+    <div class="gender-tabs">
+      <button type="button" id="tabMale" class="active">男命歌诀</button>
+      <button type="button" id="tabFemale">女命歌诀</button>
+    </div>
+    <div class="cheng-gu-box" id="chengGuContent"></div>
+  </div>
+
+  <script src="chenggu-data.js"></script>
+  <script src="shensha-data.js"></script>
+  <script src="shensha-jiedu.js"></script>
+  <script src="bazi.js"></script>
+  <script src="js/bazi-panel.js"></script>
+  <script>
+    (function () {
+      BaziPanel.init();
+
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'calc') {
+          try {
+            BaziPanel.calc(e.data.ts);
+          } catch (err) {
+            window.parent.postMessage({ type: 'calc-error', message: err.message }, '*');
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
