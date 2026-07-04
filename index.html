@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>农历 · 八字 · 五行 · 纳音</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f5f0e8;
+      color: #2c2416;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    .subtitle { color: #7a6a52; font-size: 0.875rem; margin-bottom: 1.5rem; }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 2px 8px rgba(44,36,22,0.08);
+    }
+    label { display: block; font-size: 0.875rem; color: #5a4a32; margin-bottom: 0.4rem; }
+    input[type="number"], input[type="datetime-local"] {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #d4c9b8;
+      border-radius: 8px;
+      font-size: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .row { display: flex; gap: 0.75rem; align-items: flex-end; }
+    .row > * { flex: 1; }
+    button {
+      background: #8b4513;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.25rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #6d3610; }
+    button.secondary { background: #a08060; }
+    .result h2 { font-size: 1rem; color: #8b4513; margin-bottom: 0.75rem; }
+    .result h3 { font-size: 0.875rem; color: #5a4a32; margin: 0.75rem 0 0.4rem; }
+    .bazi-board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      margin-top: 0.25rem;
+    }
+    .bazi-col {
+      background: #faf6f0;
+      border-radius: 8px;
+      padding: 0.65rem 0.4rem 0.75rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .bazi-col .pillar-name {
+      font-size: 0.72rem;
+      color: #7a6a52;
+      letter-spacing: 0.05em;
+    }
+    .bazi-chars {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      width: 100%;
+      align-items: center;
+    }
+    .char-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+    .char-row .char {
+      font-size: 1.35rem;
+      font-weight: 600;
+      line-height: 1;
+      min-width: 1.35rem;
+    }
+    .bazi-col .nayin {
+      font-size: 0.72rem;
+      color: #8b4513;
+      margin-top: 0.15rem;
+      padding-top: 0.35rem;
+      border-top: 1px dashed #e0d5c5;
+      width: 100%;
+      line-height: 1.3;
+    }
+    .canggan-block {
+      margin-top: 0.15rem;
+      padding-top: 0.35rem;
+      border-top: 1px dashed #e0d5c5;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+    }
+    .canggan-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.15rem;
+      line-height: 1.2;
+    }
+    .canggan-row .cg-gan {
+      font-size: 0.95rem;
+      font-weight: 600;
+      min-width: 1rem;
+    }
+    .canggan-row .cg-ss {
+      font-size: 0.68rem;
+      color: #7a6a52;
+      white-space: nowrap;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th, td { padding: 0.4rem 0.5rem; text-align: left; border-bottom: 1px solid #ede8df; }
+    th { color: #7a6a52; font-weight: 500; }
+    .tag {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      background: #ede8df;
+    }
+    .tag.mu { background: #d4edda; color: #155724; }
+    .tag.huo { background: #f8d7da; color: #721c24; }
+    .tag.tu { background: #fff3cd; color: #856404; }
+    .tag.jin { background: #e2e3e5; color: #383d41; }
+    .tag.shui { background: #cce5ff; color: #004085; }
+    .hidden { display: none; }
+    .error { color: #c0392b; font-size: 0.875rem; margin-top: 0.5rem; }
+    .cheng-gu-box {
+      background: #faf6f0;
+      border-radius: 8px;
+      padding: 0.85rem;
+      margin-top: 0.5rem;
+      font-size: 0.875rem;
+      line-height: 1.7;
+    }
+    .cheng-gu-box .weight { font-size: 1.1rem; font-weight: 600; color: #8b4513; }
+    .cheng-gu-box .ge-jue { font-style: italic; color: #4a3c28; margin: 0.5rem 0; }
+    .cheng-gu-box .explain { color: #5a4a32; font-size: 0.82rem; }
+    .gender-tabs { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .gender-tabs button { background: #d4c9b8; color: #4a3c28; padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+    .gender-tabs button.active { background: #8b4513; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>农历 · 八字 · 五行 · 纳音</h1>
+    <p class="subtitle">选择公历日期时间，自动推算农历、四柱八字、五行与纳音</p>
+
+    <div class="card">
+      <label for="datetime">公历日期时间</label>
+      <div class="row">
+        <input type="datetime-local" id="datetime" step="1" />
+        <button type="button" id="btnNow" class="secondary">当前时间</button>
+        <button type="button" id="btnCalc">计算</button>
+      </div>
+      <p id="error" class="error hidden"></p>
+    </div>
+
+    <div id="result" class="card result hidden">
+      <h2>计算结果</h2>
+      <p id="solarText"></p>
+
+      <h3>农历</h3>
+      <p id="lunarText"></p>
+
+      <h3>八字四柱</h3>
+      <div class="bazi-board" id="baziBoard"></div>
+
+      <h3>袁天罡称骨</h3>
+      <p id="chengGuWeight"></p>
+      <div class="gender-tabs">
+        <button type="button" id="tabMale" class="active">男命歌诀</button>
+        <button type="button" id="tabFemale">女命歌诀</button>
+      </div>
+      <div class="cheng-gu-box" id="chengGuContent"></div>
+    </div>
+  </div>
+
+  <script src="chenggu-data.js"></script>
+  <script src="bazi.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const wuXingClass = { 木: 'mu', 火: 'huo', 土: 'tu', 金: 'jin', 水: 'shui' };
+    let lastChengGu = null;
+    let activeGender = 'male';
+
+    function showError(msg) {
+      $('error').textContent = msg;
+      $('error').classList.toggle('hidden', !msg);
+    }
+
+    function charRow(char, wuXing) {
+      return `<div class="char-row">
+        <span class="char">${char}</span>
+        <span class="tag ${wuXingClass[wuXing]}">${wuXing}</span>
+      </div>`;
+    }
+
+    function cangGanRows(pillar) {
+      if (!pillar.cangGan.length) return '';
+      return `<div class="canggan-block">${pillar.cangGan.map((c) =>
+        `<div class="canggan-row">
+          <span class="cg-gan">${c.gan}</span>
+          <span class="cg-ss">(${c.shiShen})</span>
+        </div>`
+      ).join('')}</div>`;
+    }
+
+    function render(result) {
+      $('result').classList.remove('hidden');
+      $('solarText').textContent = '公历：' + result.solar.text;
+      $('lunarText').textContent = result.lunar.text;
+
+      const pillarNames = ['年柱', '月柱', '日柱', '时柱'];
+      $('baziBoard').innerHTML = result.wuXing.pillars.map((p, i) => {
+        const ny = result.naYin[i];
+        const cg = result.cangGan.pillars[i];
+        return `<div class="bazi-col">
+          <div class="pillar-name">${pillarNames[i]}</div>
+          <div class="bazi-chars">
+            ${charRow(p.gan, p.ganWuXing)}
+            ${charRow(p.zhi, p.zhiWuXing)}
+          </div>
+          <div class="nayin">${ny.naYin}</div>
+          ${cangGanRows(cg)}
+        </div>`;
+      }).join('');
+
+      lastChengGu = result.chengGu;
+      renderChengGu();
+    }
+
+    function renderChengGu() {
+      const cg = lastChengGu;
+      if (!cg || cg.error) {
+        $('chengGuWeight').textContent = cg?.error || '称骨数据未加载';
+        $('chengGuContent').innerHTML = '';
+        return;
+      }
+      $('chengGuWeight').innerHTML = `总骨重：<span class="weight">${cg.totalWeightText}（${cg.totalWeight}）</span>`;
+
+      const info = activeGender === 'male' ? cg.male : cg.female;
+      $('chengGuContent').innerHTML = `
+        <div class="ge-jue">${info.geJue.replace(/；/g, '；<br>').replace(/。/g, '。<br>')}</div>
+        ${info.explanation ? `<div class="explain">${info.explanation}</div>` : ''}
+      `;
+      $('tabMale').classList.toggle('active', activeGender === 'male');
+      $('tabFemale').classList.toggle('active', activeGender === 'female');
+    }
+
+    function calc() {
+      showError('');
+      const val = $('datetime').value;
+      if (!val) {
+        showError('请选择公历日期时间');
+        return;
+      }
+      const ts = new Date(val).getTime();
+      if (Number.isNaN(ts)) {
+        showError('日期时间格式无效');
+        return;
+      }
+      try {
+        const result = BaziUtil.analyze(ts);
+        render(result);
+      } catch (e) {
+        showError(e.message);
+      }
+    }
+
+    $('btnCalc').addEventListener('click', calc);
+    $('tabMale').addEventListener('click', () => { activeGender = 'male'; renderChengGu(); });
+    $('tabFemale').addEventListener('click', () => { activeGender = 'female'; renderChengGu(); });
+    $('btnNow').addEventListener('click', () => {
+      const d = new Date();
+      $('datetime').value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+      calc();
+    });
+
+    $('datetime').addEventListener('change', calc);
+
+    $('datetime').value = '2024-01-01T00:00:00';
+    calc();
+  </script>
+</body>
+</html>
