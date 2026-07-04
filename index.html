@@ -124,6 +124,52 @@
       color: #7a6a52;
       white-space: nowrap;
     }
+    .shensha-section { margin-top: 0.75rem; }
+    .shensha-board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+    }
+    .shensha-col {
+      background: #faf6f0;
+      border-radius: 8px;
+      padding: 0.55rem 0.35rem;
+      min-height: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    .shensha-item {
+      font-size: 0.78rem;
+      line-height: 1.35;
+      text-align: center;
+    }
+    .shensha-item.ji { color: #c0392b; }
+    .shensha-item.zhong { color: #e67e22; }
+    .shensha-item.xiong { color: #2c2416; }
+    .shensha-empty {
+      font-size: 0.72rem;
+      color: #b0a494;
+    }
+    .shensha-jiedu-section { margin-top: 0.75rem; }
+    .shensha-jiedu-content {
+      background: #faf6f0;
+      border-radius: 8px;
+      padding: 0.75rem 0.85rem;
+    }
+    .jiedu-para {
+      font-size: 0.82rem;
+      line-height: 1.65;
+      margin: 0 0 0.65rem;
+      color: #5a4a32;
+    }
+    .jiedu-para:last-child { margin-bottom: 0; }
+    .jiedu-para .jiedu-name { font-weight: 600; }
+    .jiedu-para.ji .jiedu-name { color: #c0392b; }
+    .jiedu-para.zhong .jiedu-name { color: #e67e22; }
+    .jiedu-para.xiong .jiedu-name { color: #2c2416; }
+    .jiedu-empty { font-size: 0.82rem; color: #b0a494; }
     table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
     th, td { padding: 0.4rem 0.5rem; text-align: left; border-bottom: 1px solid #ede8df; }
     th { color: #7a6a52; font-weight: 500; }
@@ -182,6 +228,16 @@
       <h3>八字四柱</h3>
       <div class="bazi-board" id="baziBoard"></div>
 
+      <div class="shensha-section">
+        <h3>神煞</h3>
+        <div class="shensha-board" id="shenshaBoard"></div>
+      </div>
+
+      <div class="shensha-jiedu-section">
+        <h3>神煞解读</h3>
+        <div class="shensha-jiedu-content" id="shenshaJieduContent"></div>
+      </div>
+
       <h3>袁天罡称骨</h3>
       <p id="chengGuWeight"></p>
       <div class="gender-tabs">
@@ -193,6 +249,8 @@
   </div>
 
   <script src="chenggu-data.js"></script>
+  <script src="shensha-data.js"></script>
+  <script src="shensha-jiedu.js"></script>
   <script src="bazi.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
@@ -243,8 +301,42 @@
         </div>`;
       }).join('');
 
+      renderShenSha(result.shenSha);
+      renderShenShaJieDu(result.shenShaJieDu);
+
       lastChengGu = result.chengGu;
       renderChengGu();
+    }
+
+    function renderShenSha(shenSha) {
+      if (!shenSha || shenSha.error) {
+        $('shenshaBoard').innerHTML = `<div class="shensha-empty" style="grid-column:1/-1">${shenSha?.error || '神煞数据未加载'}</div>`;
+        return;
+      }
+      $('shenshaBoard').innerHTML = shenSha.pillars.map((p) => {
+        if (!p.shenSha.length) {
+          return '<div class="shensha-col"><span class="shensha-empty">—</span></div>';
+        }
+        return `<div class="shensha-col">${p.shenSha.map((s) =>
+          `<div class="shensha-item ${s.type}">${s.name}</div>`
+        ).join('')}</div>`;
+      }).join('');
+    }
+
+    function renderShenShaJieDu(shenShaJieDu) {
+      const el = $('shenshaJieduContent');
+      if (!shenShaJieDu || shenShaJieDu.error) {
+        el.innerHTML = `<p class="jiedu-empty">${shenShaJieDu?.error || '暂无解读'}</p>`;
+        return;
+      }
+      const items = shenShaJieDu.items || [];
+      if (!items.length) {
+        el.innerHTML = '<p class="jiedu-empty">本命局未匹配到神煞</p>';
+        return;
+      }
+      el.innerHTML = items.map((s) =>
+        `<p class="jiedu-para ${s.type}"><span class="jiedu-name">${s.name}</span>：${s.interpretation || '暂无解读'}</p>`
+      ).join('');
     }
 
     function renderChengGu() {

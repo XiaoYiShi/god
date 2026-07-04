@@ -472,6 +472,117 @@
     return { dayGan, pillars };
   }
 
+  // ─── 神煞 ───────────────────────────────────────────────
+
+  /** 全部神煞类型及吉凶属性：ji=吉, zhong=中性, xiong=凶 */
+  const SHEN_SHA_TYPES = {
+    天乙: 'ji', 太极: 'ji', 天德: 'ji', 月德: 'ji', 德秀: 'ji',
+    天德合: 'ji', 月德合: 'ji', 福星: 'ji', 文昌: 'ji', 学堂: 'ji',
+    词馆: 'ji', 国印: 'ji', 将星: 'ji', 金舆: 'ji', 天医: 'ji',
+    禄神: 'ji', 天赦: 'ji', 红鸾: 'ji', 天喜: 'ji', 天厨: 'ji',
+    驿马: 'zhong', 华盖: 'zhong', 魁罡: 'zhong', 金神: 'zhong',
+    空亡: 'zhong', 童子: 'zhong', 十灵: 'zhong', 红艳: 'zhong',
+    流霞: 'zhong', 桃花: 'zhong',
+    五鬼: 'xiong', 天罗: 'xiong', 地网: 'xiong', 羊刃: 'xiong',
+    飞刃: 'xiong', 血刃: 'xiong', 八专: 'xiong', 九丑: 'xiong',
+    劫煞: 'xiong', 灾煞: 'xiong', 元辰: 'xiong', 孤辰: 'xiong',
+    寡宿: 'xiong', 亡神: 'xiong', 十恶大败: 'xiong', 孤鸾: 'xiong',
+    阴差阳错: 'xiong', 四废: 'xiong', 丧门: 'xiong', 吊客: 'xiong',
+    披麻: 'xiong',
+  };
+
+  const SHEN_SHA_ALL = Object.keys(SHEN_SHA_TYPES);
+
+  function getShenShaData() {
+    if (typeof ShenShaData !== 'undefined') return ShenShaData;
+    if (typeof require !== 'undefined') {
+      try {
+        return require('./shensha-data.js');
+      } catch (e) {
+        throw new Error('请先引入 shensha-data.js');
+      }
+    }
+    throw new Error('请先引入 shensha-data.js');
+  }
+
+  function getShenShaJieDuData() {
+    if (typeof ShenShaJieDu !== 'undefined') return ShenShaJieDu.SHEN_SHA_JIEDU;
+    if (typeof require !== 'undefined') {
+      try {
+        return require('./shensha-jiedu.js').SHEN_SHA_JIEDU;
+      } catch (e) {
+        return {};
+      }
+    }
+    return {};
+  }
+
+  function baziToArray(bazi) {
+    return [
+      bazi.year[0], bazi.year[1],
+      bazi.month[0], bazi.month[1],
+      bazi.day[0], bazi.day[1],
+      bazi.hour[0], bazi.hour[1],
+    ];
+  }
+
+  function wrapShenShaItem(name, jieDuMap) {
+    const type = SHEN_SHA_TYPES[name] || 'zhong';
+    return {
+      name,
+      type,
+      typeLabel: { ji: '吉', zhong: '中性', xiong: '凶' }[type],
+      interpretation: (jieDuMap && jieDuMap[name]) || '',
+    };
+  }
+
+  /** 根据八字获取神煞（逐柱匹配，涵盖全部神煞类型） */
+  function baziShenSha(bazi, options) {
+    const { isMale = true, withInterpretation = true } = options || {};
+    const { queryShenSha } = getShenShaData();
+    const jieDuMap = withInterpretation ? getShenShaJieDuData() : null;
+    const baziArr = baziToArray(bazi);
+    const nianNaYin = ganZhiNaYin(bazi.year).naYin;
+    const keys = ['year', 'month', 'day', 'hour'];
+    const names = ['年柱', '月柱', '日柱', '时柱'];
+    const witches = [1, 2, 3, 4];
+
+    const pillars = keys.map((k, i) => {
+      const ganZhi = bazi[k];
+      const matched = queryShenSha(ganZhi, baziArr, isMale, witches[i], nianNaYin);
+      return {
+        name: names[i],
+        ganZhi,
+        shenSha: matched.map((n) => wrapShenShaItem(n, jieDuMap)),
+      };
+    });
+
+    return {
+      allTypes: SHEN_SHA_ALL.map((n) => wrapShenShaItem(n, jieDuMap)),
+      pillars,
+    };
+  }
+
+  /** 根据八字获取神煞解读（去重，按四柱出现顺序） */
+  function baziShenShaJieDu(bazi, options) {
+    const shenSha = baziShenSha(bazi, { ...options, withInterpretation: true });
+    const seen = new Set();
+    const items = [];
+    shenSha.pillars.forEach((p) => {
+      p.shenSha.forEach((s) => {
+        if (seen.has(s.name)) return;
+        seen.add(s.name);
+        items.push({
+          name: s.name,
+          type: s.type,
+          typeLabel: s.typeLabel,
+          interpretation: s.interpretation,
+        });
+      });
+    });
+    return { items };
+  }
+
   // ─── 袁天罡称骨 ─────────────────────────────────────────
 
   const CHINESE_DIGIT = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -605,12 +716,22 @@
       return baziNaYin(bazi);
     },
 
-    /** 5. 根据八字获取藏干（含十神，以日干为基准） */
+    /** 6. 根据八字获取藏干（含十神，以日干为基准） */
     getCangGan(bazi) {
       return baziCangGan(bazi);
     },
 
-    /** 6. 根据八字计算袁天罡称骨（需配合农历月日） */
+    /** 7. 根据八字获取神煞（含全部类型逐柱匹配） */
+    getShenSha(bazi, options) {
+      return baziShenSha(bazi, options);
+    },
+
+    /** 7a. 根据八字获取神煞解读（按柱、按出现顺序） */
+    getShenShaJieDu(bazi, options) {
+      return baziShenShaJieDu(bazi, options);
+    },
+
+    /** 8. 根据八字计算袁天罡称骨（需配合农历月日） */
     getChengGu(bazi, lunar) {
       return calcChengGu(bazi, lunar);
     },
@@ -631,6 +752,15 @@
       const wuXing = baziWuXing(bazi);
       const naYin = baziNaYin(bazi);
       const cangGan = baziCangGan(bazi);
+      let shenSha;
+      let shenShaJieDu;
+      try {
+        shenSha = baziShenSha(bazi, { isMale: true });
+        shenShaJieDu = baziShenShaJieDu(bazi, { isMale: true });
+      } catch (e) {
+        shenSha = { error: e.message, pillars: [] };
+        shenShaJieDu = { error: e.message, pillars: [] };
+      }
       let chengGu;
       try {
         chengGu = calcChengGu(bazi, lunar);
@@ -653,6 +783,8 @@
         wuXing,
         naYin,
         cangGan,
+        shenSha,
+        shenShaJieDu,
         chengGu,
       };
     },
@@ -663,6 +795,8 @@
     GAN_WU_XING,
     ZHI_WU_XING,
     ZHI_CANG_GAN,
+    SHEN_SHA_TYPES,
+    SHEN_SHA_ALL,
     NA_YIN,
     getShiShen,
   };
