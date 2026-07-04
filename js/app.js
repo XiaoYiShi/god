@@ -6,6 +6,7 @@
 
   const $ = (id) => document.getElementById(id);
   let baziFrameReady = false;
+  let ziweiFrameReady = false;
 
   function switchMainTab(tab) {
     $('tabBazi').classList.toggle('active', tab === 'bazi');
@@ -25,6 +26,12 @@
     frame.contentWindow.postMessage({ type: 'calc', ts }, '*');
   }
 
+  function postCalcToZiwei(ts) {
+    const frame = $('frameZiwei');
+    if (!frame || !frame.contentWindow) return;
+    frame.contentWindow.postMessage({ type: 'calc', ts }, '*');
+  }
+
   function calc() {
     showError('');
     const val = $('datetime').value;
@@ -37,9 +44,8 @@
       showError('日期时间格式无效');
       return;
     }
-    if (baziFrameReady) {
-      postCalcToBazi(ts);
-    }
+    if (baziFrameReady) postCalcToBazi(ts);
+    if (ziweiFrameReady) postCalcToZiwei(ts);
   }
 
   function bindEvents() {
@@ -49,6 +55,11 @@
 
     $('frameBazi').addEventListener('load', () => {
       baziFrameReady = true;
+      calc();
+    });
+
+    $('frameZiwei').addEventListener('load', () => {
+      ziweiFrameReady = true;
       calc();
     });
 

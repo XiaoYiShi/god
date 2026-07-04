@@ -13,9 +13,48 @@
       padding: 0;
       overflow: auto;
     }
+    body { padding-bottom: 1rem; }
+    .result.card { margin-bottom: 0; }
   </style>
 </head>
 <body>
-  <div class="ziwei-placeholder">紫微斗数功能开发中</div>
+  <div id="result" class="card result hidden">
+    <div class="ziwei-summary">
+      <p id="solarText"></p>
+      <p id="lunarText"></p>
+      <p id="baziText"></p>
+      <p id="timeText"></p>
+      <div class="gender-tabs">
+        <button type="button" id="tabMale" class="active">男命</button>
+        <button type="button" id="tabFemale">女命</button>
+      </div>
+    </div>
+
+    <div class="ziwei-board-wrap">
+      <div class="ziwei-board-scroller" id="ziweiBoardScroller">
+        <svg class="ziwei-lines" id="ziweiLines" aria-hidden="true"></svg>
+        <div class="ziwei-board" id="ziweiBoard"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/iztro.min.js"></script>
+  <script src="ziwei.js"></script>
+  <script src="js/ziwei-panel.js"></script>
+  <script>
+    (function () {
+      ZiweiPanel.init();
+
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'calc') {
+          try {
+            ZiweiPanel.calc(e.data.ts);
+          } catch (err) {
+            window.parent.postMessage({ type: 'calc-error', message: err.message }, '*');
+          }
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
